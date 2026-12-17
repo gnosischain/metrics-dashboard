@@ -144,38 +144,16 @@ tabs:
     icon: 🏦
     iconClass: vault
     metrics:
-      # Row 1 — KPIs: all-architectures link total, total card payments, legacy on-chain count.
-      - id: growth_ga_linked_cards_total
-        gridRow: 1
-        gridColumn: 1 / span 4
-        minHeight: 120px
-      - id: growth_ga_card_spend_total_usd
-        gridRow: 1
-        gridColumn: 5 / span 4
-        minHeight: 120px
+      # Row 1 — KPI: legacy on-chain count of GA-controlled cards.
       - id: api_execution_gnosis_app_kpi_gp_wallets_latest
         gridRow: 1
-        gridColumn: 9 / span 4
+        gridColumn: 1 / span 12
         minHeight: 120px
-      # Row 2 — module-agnostic GA↔GP-card LINK (all architectures, primary) alongside the smaller
-      # frozen DelayModule-only onboarding split (plateaus after the June-2026 migration).
-      - id: api_execution_gnosis_app_gp_card_ga_link_daily
-        gridRow: 2
-        gridColumn: 1 / span 8
-        minHeight: 440px
+      # Row 2 — DelayModule-only onboarding split (plateaus after the June-2026 migration).
+      # The GA↔GP-card link and GA-card money charts went with the Mixpanel archive (2026-12-14).
       - id: api_execution_gnosis_app_gpay_wallets_cumulative_daily
         gridRow: 2
-        gridColumn: 9 / span 4
-        minHeight: 440px
-      # Row 3 — GA-linked card money (funding loaded vs spend), by link source.
-      # GA-scoped — the all-GP totals live on the gnosis-pay dashboard.
-      - id: growth_ga_card_funded_usd_weekly
-        gridRow: 3
-        gridColumn: 1 / span 6
-        minHeight: 440px
-      - id: growth_ga_card_spend_usd_weekly
-        gridRow: 3
-        gridColumn: 7 / span 6
+        gridColumn: 1 / span 12
         minHeight: 440px
 
   - name: Marketplace
@@ -380,61 +358,40 @@ tabs:
 #        minHeight: 460px
 
   - name: Growth
-    description: Active users, card money and campaign attribution
+    description: Active and economically active users
     order: 9
     icon: 📈
     iconClass: trending-up
     resolutionToggle: false
     timeRanges: true
     metrics:
-      # Row 1 — KPIs: WAU / WEAU / honest campaign-attribution ceiling
+      # Row 1 — KPIs: WAU / WEAU. The campaign-attribution KPI and charts went with the
+      # Mixpanel archive (2026-12-14).
       - id: growth_kpi_ga_wau_latest
         gridRow: 1
-        gridColumn: 1 / span 4
+        gridColumn: 1 / span 6
         minHeight: 120px
       - id: growth_kpi_ga_weau_latest
         gridRow: 1
-        gridColumn: 5 / span 4
-        minHeight: 120px
-      - id: growth_kpi_attributed_conversion_pct
-        gridRow: 1
-        gridColumn: 9 / span 4
+        gridColumn: 7 / span 6
         minHeight: 120px
       # Row 2 — WAU vs WEAU trend
       - id: growth_ga_wau_weau_weekly
         gridRow: 2
         gridColumn: 1 / span 12
         minHeight: 440px
-      # (GA card funding/spend moved to the GP Wallets tab.)
-      # Row 4 — campaign-attributed app conversions (sparse by design: ~4-7% attribute)
-    #  - id: growth_app_topup_by_campaign_weekly
-    #    gridRow: 4
-    #    gridColumn: 1 / span 6
-    #    minHeight: 440px
-    #  - id: growth_starts_referring_by_campaign_weekly
-    #    gridRow: 4
-    #    gridColumn: 7 / span 6
-    #    minHeight: 440px
 
 #  - name: Attribution
-#    description: Channel conversions, funnel and purchase frequency
+#    description: Purchase frequency and time to first conversion
 #    order: 12
 #    icon: 🎯
 #    iconClass: target
 #    metrics:
-#      - id: api_execution_gnosis_app_attribution_30d
+#      - id: api_execution_gnosis_app_purchase_freq_distribution_latest
 #        gridRow: 1
 #        gridColumn: 1 / span 12
 #        minHeight: 440px
-#      - id: api_execution_gnosis_app_funnel_summary
-#        gridRow: 2
-#        gridColumn: 1 / span 6
-#        minHeight: 440px
-#      - id: api_execution_gnosis_app_purchase_freq_distribution_latest
-#        gridRow: 2
-#        gridColumn: 7 / span 6
-#        minHeight: 440px
 #      - id: api_execution_gnosis_app_time_to_first_conversion_cohort_monthly
-#        gridRow: 3
+#        gridRow: 2
 #        gridColumn: 1 / span 12
 #        minHeight: 440px
