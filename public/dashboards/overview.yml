@@ -1,13 +1,13 @@
 # Overview — the ecosystem front page. BENTO layout (not a uniform wall of boxes):
-#   Top band  a feature hero chart (8 cols, 2 rows tall) FLANKED by a 2x2 of the
+#   Top band  a feature hero chart (8 cols, 2 rows tall) FLANKED by the
 #             flagship KPI tiles — they interlock instead of stacking in rows.
 #   R3        tight KPI strip (network + security), short tiles
 #   R4        paired supply trends
 #   R5        quiet stat footer (single latest / all-time values)
-# The 8 KPI tiles double as the sector launcher. Deliberate size variation gives
+# The 7 KPI tiles double as the sector launcher. Deliberate size variation gives
 # the page rhythm; short tile heights keep it dense instead of sparse.
 metrics:
-  # --- Bento top: hero (cols 1-8, rows 1-2) + 4 flagship KPIs beside it (cols 9-12) ---
+  # --- Bento top: hero (cols 1-8, rows 1-2) + 3 flagship KPIs beside it (cols 9-12) ---
   - id: overview_transactions_daily
     gridRow: 1 / span 2
     gridColumn: 1 / span 8
@@ -22,11 +22,7 @@ metrics:
     minHeight: 154px
   - id: overview_kpi_gpay_volume
     gridRow: 2
-    gridColumn: 9 / span 2
-    minHeight: 154px
-  - id: overview_kpi_circles_minters
-    gridRow: 2
-    gridColumn: 11 / span 2
+    gridColumn: 9 / span 4
     minHeight: 154px
 
   # --- R3: tight KPI strip — network + security ---

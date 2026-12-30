@@ -63,7 +63,6 @@ export const normalizeAccountSelection = (result) => {
     withdrawalCredentials,
     withdrawalAddress,
     preferredTab: resultType.startsWith('validator') || resultType === 'credential' ? 'validators' :
-      resultType === 'circles' ? 'circles' :
       'overview',
     raw: result
   };
@@ -115,8 +114,7 @@ const looksLikeProfileRow = (row = {}) =>
   row.display_name ||
   row.total_balance_usd !== undefined ||
   row.tokens_held !== undefined ||
-  row.is_safe !== undefined ||
-  row.is_circles_avatar !== undefined;
+  row.is_safe !== undefined;
 
 const looksLikeLinkedEntityRow = (row = {}) =>
   row.root_address || row.entity_id || row.entity_address || row.relation || row.entity_type;
@@ -180,14 +178,13 @@ const resolverToSearchResult = (row, address) => {
   const badges = [];
   if (row.is_safe) badges.push('Safe');
   if (row.is_safe_owner) badges.push('Safe owner');
-  if (row.is_circles_avatar) badges.push('Circles');
   if (row.is_gpay_wallet) badges.push('GPay');
   if (row.is_validator_withdrawal_address) badges.push('Validator');
   if (badges.length === 0) badges.push('Address');
   return {
     resultType: 'address',
     address: address.toLowerCase(),
-    displayLabel: row.display_name || row.circles_name || address,
+    displayLabel: row.display_name || address,
     subtitle: address,
     badges,
     score: 10500,
@@ -300,7 +297,7 @@ class AccountPortfolioService {
     }
 
     // Validator search is intent-aware: a generic 0x address prefix should
-    // resolve wallets/Safes/Circles first, not unrelated validator pubkeys.
+    // resolve wallets/Safes first, not unrelated validator pubkeys.
     if (shouldSearchValidators && !isAddressPrefix) {
       tasks.push(this.searchValidators(trimmed));
     }
@@ -320,7 +317,7 @@ class AccountPortfolioService {
     // De-dupe by the strongest identifier we have:
     //  - validator index rows by validatorIndex; credential rows by withdrawalCredentials
     //  - everyone else: address (so the same wallet appearing from both the
-    //    address index AND the resolver/Circles lookup collapses into one row
+    //    address index AND the resolver lookup collapses into one row
     //    with merged badges).
     const seen = new Map();
     for (const row of merged) {
@@ -462,20 +459,6 @@ class AccountPortfolioService {
     }
   }
 
-  async getCirclesAvatarMetadata(address) {
-    const normalized = normalizeAddress(address);
-    if (!normalized) return null;
-    try {
-      const rows = await this.getRows('api_execution_circles_v2_avatar_metadata', {
-        filterField: 'avatar',
-        filterValue: normalized,
-      });
-      return rows[0] || null;
-    } catch (err) {
-      return null;
-    }
-  }
-
   // Per-token daily balances for a wallet — feeds the multi-line chart on the
   // Balances tab. Returns rows of { date, symbol, token_address, balance, balance_usd }.
   async getTokenBalancesDaily(address) {
@@ -505,22 +488,6 @@ class AccountPortfolioService {
       return Array.isArray(rows) ? rows : [];
     } catch (err) {
       return [];
-    }
-  }
-
-  // Aggregated CRC balance for a Circles avatar — surfaces a single
-  // "CRC" row in the unified Balances tab without pulling per-token detail.
-  async getCirclesTotalBalance(avatarAddress) {
-    const normalized = normalizeAddress(avatarAddress);
-    if (!normalized) return null;
-    try {
-      const rows = await this.getRows('api_execution_circles_v2_avatar_total_balance_latest', {
-        filterField: 'avatar',
-        filterValue: normalized,
-      });
-      return Array.isArray(rows) && rows.length ? rows[0] : null;
-    } catch (err) {
-      return null;
     }
   }
 
@@ -730,9 +697,8 @@ class AccountPortfolioService {
           )) || null
         : null;
       const roleFlags = Array.isArray(response.roleFlags) ? response.roleFlags[0] || null : null;
-      const circlesAvatar = Array.isArray(response.circlesAvatar) ? response.circlesAvatar[0] || null : null;
       // If profile is missing but resolver-style data is needed, fall back below.
-      return { profile: profileRow, linkedEntities, activitySummary, roleFlags, circlesAvatar };
+      return { profile: profileRow, linkedEntities, activitySummary, roleFlags };
     } catch (err) {
       return null;
     }

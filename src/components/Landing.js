@@ -170,7 +170,7 @@ const Landing = ({ dashboards = [], onNavigate, isDarkMode, isBootLoading = fals
           </h1>
           <p className="landing-sub">
             Historical & Live, open-source analytics across the Gnosis ecosystem —
-            from validators and bridges to Gnosis Pay and Circles.
+            from validators and bridges to Gnosis Pay.
           </p>
           <div className="landing-cta-row">
             <button

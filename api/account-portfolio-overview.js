@@ -3,15 +3,14 @@ const cacheManager = require('./cache');
 
 const ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 
-// Five always-on overview lookups. They all key off the same address and used
-// to be issued as five separate `/api/metrics/<id>` requests on every portfolio
-// open. Coalescing them into one round-trip cuts cold-start cost ~5x.
+// Four always-on overview lookups. They all key off the same address and used
+// to be issued as four separate `/api/metrics/<id>` requests on every portfolio
+// open. Coalescing them into one round-trip cuts cold-start cost ~4x.
 const OVERVIEW_PARTS = [
   { key: 'profile',          metricId: 'api_execution_account_profile_latest',          filterField: 'address' },
   { key: 'linkedEntities',   metricId: 'api_execution_account_linked_entities_latest',  filterField: 'root_address' },
   { key: 'activitySummary',  metricId: 'api_execution_account_transaction_summary_latest', filterField: 'address' },
   { key: 'roleFlags',        metricId: 'api_execution_account_role_flags_current',      filterField: 'address' },
-  { key: 'circlesAvatar',    metricId: 'api_execution_circles_v2_avatar_metadata',      filterField: 'avatar' },
 ];
 
 const isLocalDevRuntime = (req) => {

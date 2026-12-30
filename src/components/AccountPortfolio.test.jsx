@@ -13,8 +13,6 @@ const serviceMock = vi.hoisted(() => ({
   prefetchOverview: vi.fn(),
   getProfile: vi.fn(),
   getRoleFlags: vi.fn(),
-  getCirclesAvatarMetadata: vi.fn(),
-  getCirclesTotalBalance: vi.fn(),
   getSafes: vi.fn(),
   getSafeOwners: vi.fn(),
   getLinkedEntities: vi.fn(),
@@ -42,7 +40,7 @@ vi.mock('../services/accountPortfolio', () => {
       validatorIndex: result.validatorIndex || result.validator_index || null,
       withdrawalCredentials: result.withdrawalCredentials || result.withdrawal_credentials || null,
       withdrawalAddress: result.withdrawalAddress || result.withdrawal_address || '',
-      preferredTab: resultType === 'circles' ? 'circles' : 'overview',
+      preferredTab: 'overview',
       raw: result,
     };
   };
@@ -111,6 +109,8 @@ describe('AccountPortfolio section tabs', () => {
       display_name: 'Alice Account',
       is_circles_avatar: true,
       circles_name: 'Alice CRC',
+      is_gnosis_app_user: true,
+      controlled_gpay_wallet: '0x0000000000000000000000000000000000000003',
       total_balance_usd: 1240,
       tokens_held: 2,
       first_seen_date: '2025-01-01',
@@ -119,14 +119,9 @@ describe('AccountPortfolio section tabs', () => {
     accountPortfolioService.getRoleFlags.mockResolvedValue({
       is_circles_avatar: true,
       circles_name: 'Alice CRC',
+      is_ga_user: 1,
+      controls_gpay_wallet: '0x0000000000000000000000000000000000000003',
     });
-    accountPortfolioService.getCirclesAvatarMetadata.mockResolvedValue({
-      avatar: ADDRESS,
-      avatar_type: 'Human',
-      metadata_name: 'Alice CRC',
-      metadata_preview_image_url: '',
-    });
-    accountPortfolioService.getCirclesTotalBalance.mockResolvedValue(null);
     accountPortfolioService.getSafes.mockResolvedValue([]);
     accountPortfolioService.getSafeOwners.mockResolvedValue([]);
     accountPortfolioService.getLinkedEntities.mockResolvedValue([]);
@@ -175,8 +170,8 @@ describe('AccountPortfolio section tabs', () => {
     accountPortfolioService.getYields.mockResolvedValue({ lp: [], lending: [] });
   });
 
-  it('isolates account sections in in-page tabs without repeating the Circles profile metric', async () => {
-    const { container } = render(
+  it('shows nothing about Circles or the Gnosis App, even if the warehouse still returns it', async () => {
+    render(
       <AccountPortfolio
         tabConfig={{ emptyState: {} }}
         dashboard={{ id: 'accounts', name: 'Accounts' }}
@@ -186,32 +181,28 @@ describe('AccountPortfolio section tabs', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Alice Account' })).toBeInTheDocument();
-      expect(screen.getAllByText('Alice CRC').length).toBeGreaterThan(0);
     });
 
     expect(screen.getByRole('tablist', { name: 'Account portfolio sections' })).toBeInTheDocument();
     expect(screen.getByText('Account Signals')).toBeInTheDocument();
     expect(screen.queryByText('Token balances')).not.toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Circles' })).toBeInTheDocument();
-    }, { timeout: 2500 });
+    expect(screen.queryByText(/Alice CRC|Circles|Gnosis App|Controlled GPay/)).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Circles' }));
+  it('says nothing was found only when the account has no role, no tokens and no transfers', async () => {
+    accountPortfolioService.getProfile.mockResolvedValue({ address: ADDRESS, display_name: 'Empty Account', tokens_held: 0 });
+    accountPortfolioService.getRoleFlags.mockResolvedValue({ address: ADDRESS });
 
-    await waitFor(() => {
-      expect(container.querySelector('[data-section-key="circles"]')).toBeInTheDocument();
-    });
-    const circlesSection = container.querySelector('[data-section-key="circles"]');
-    expect(circlesSection).toBeInTheDocument();
-    expect(circlesSection).toHaveClass('account-portfolio-section');
-    expect(circlesSection).not.toHaveClass('ap-workbench-card');
-    expect(Array.from(circlesSection.children).some((child) => child.classList.contains('ap-card'))).toBe(false);
+    render(
+      <AccountPortfolio
+        tabConfig={{ emptyState: {} }}
+        dashboard={{ id: 'accounts', name: 'Accounts' }}
+        portfolioState={{ address: ADDRESS }}
+      />
+    );
 
-    expect(container.querySelector('[data-metric-id="api_execution_circles_v2_avatar_metadata"]')).toBeNull();
-    await waitFor(() => {
-      expect(container.querySelector('[data-metric-id="api_execution_circles_v2_avatar_metadata_history"]')).toBeInTheDocument();
-    }, { timeout: 8000 });
+    expect(await screen.findByText('No production data for this address')).toBeInTheDocument();
   });
 
   it('uses colored source and direction labels in the Activity table', async () => {

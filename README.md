@@ -20,8 +20,6 @@ Configured areas live in YAML and currently include:
 - Overview
 - Account Portfolio
 - Gnosis Pay
-- Gnosis App
-- Circles
 - Trades
 - Tokens
 - OnChain Activity

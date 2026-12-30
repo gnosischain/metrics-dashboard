@@ -15,10 +15,6 @@ const inlineFilterMarker = '/*__FILTER_CONDITIONS__*/';
 
 const scopedPrefixRequiresInlineFilter = [
   'api_execution_account_',
-  'api_execution_circles_v2_avatar_',
-  'api_execution_circles_v2_group_explorer_',
-  'api_execution_circles_v2_pool_explorer_',
-  'api_execution_gnosis_app_user_',
   'api_execution_gpay_user_',
   'api_execution_yields_user_',
   'api_consensus_validators_explorer_',

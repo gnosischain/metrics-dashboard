@@ -215,100 +215,6 @@ const runIndexedSearch = async (normalizedQuery, queryEscaped, limit, options = 
   return queryClickHouse(sql);
 };
 
-const runFallbackSearch = async (
-  normalizedQuery,
-  queryEscaped,
-  limit,
-  includeValidatorRows = true,
-  includeAccountRows = true
-) => {
-  const includeValidators = includeValidatorRows && (DIGITS_RE.test(normalizedQuery) ||
-    CREDENTIAL_RE.test(normalizedQuery) ||
-    PUBKEY_RE.test(normalizedQuery));
-  const chunks = includeAccountRows ? [
-    `
-      SELECT *
-      FROM (
-      SELECT
-        'circles' AS result_type,
-        lower(avatar) AS address,
-        display_name AS display_label,
-        lower(avatar) AS subtitle,
-        'Circles' AS badges,
-        CAST(NULL, 'Nullable(String)') AS validator_index,
-        CAST(NULL, 'Nullable(String)') AS withdrawal_credentials,
-        multiIf(
-          lower(avatar) = q, 9400,
-          lower(display_name) = q, 9100,
-          startsWith(lower(avatar), q), 7800,
-          startsWith(lower(display_name), q), 7500,
-          positionCaseInsensitiveUTF8(avatar, q) > 0, 5100,
-          positionCaseInsensitiveUTF8(display_name, q) > 0, 5000,
-          0
-        ) AS score
-      FROM dbt.api_execution_circles_v2_avatar_search
-      )
-      WHERE score > 0
-    `
-  ] : [];
-
-  if (includeAccountRows && FULL_ADDRESS_RE.test(normalizedQuery)) {
-    chunks.unshift(`
-      SELECT
-        'address' AS result_type,
-        q AS address,
-        q AS display_label,
-        q AS subtitle,
-        'Address' AS badges,
-        CAST(NULL, 'Nullable(String)') AS validator_index,
-        CAST(NULL, 'Nullable(String)') AS withdrawal_credentials,
-        9400 AS score
-    `);
-  }
-
-  if (includeValidators) {
-    chunks.push(`
-      SELECT *
-      FROM (
-      SELECT
-        'validator_credential' AS result_type,
-        lower(withdrawal_address) AS address,
-        display_name AS display_label,
-        concat(toString(validator_count), ' validators · ', withdrawal_credentials) AS subtitle,
-        'Validators' AS badges,
-        toString(first_validator_index) AS validator_index,
-        withdrawal_credentials,
-        multiIf(
-          lower(withdrawal_credentials) = q, 9800,
-          toString(first_validator_index) = q, 9600,
-          lower(withdrawal_address) = q, 9400,
-          startsWith(lower(withdrawal_credentials), q), 7600,
-          startsWith(lower(withdrawal_address), q), 7400,
-          positionCaseInsensitiveUTF8(display_name, q) > 0, 6200,
-          positionCaseInsensitiveUTF8(withdrawal_credentials, q) > 0, 5600,
-          0
-        ) AS score
-      FROM dbt.api_consensus_validators_search
-      )
-      WHERE score > 0
-    `);
-  }
-
-  if (chunks.length === 0) return [];
-
-  const sql = `
-    WITH '${queryEscaped}' AS q
-    SELECT *
-    FROM (
-      ${chunks.join('\n      UNION ALL\n')}
-    )
-    ORDER BY score DESC, result_type ASC, display_label ASC
-    LIMIT ${limit * 4}
-  `;
-
-  return queryClickHouse(sql);
-};
-
 module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -345,25 +251,15 @@ module.exports = async (req, res) => {
       rows = validatorIntent
         ? await runValidatorExplorerSearch(normalizedQuery, queryEscaped, limit)
         : await runIndexedSearch(normalizedQuery, queryEscaped, limit, indexedOptions);
-      if (!validatorIntent && rows.length === 0 && !addressPrefixIntent) {
-        rows = await runFallbackSearch(normalizedQuery, queryEscaped, limit);
-      }
     } catch (error) {
+      if (!validatorIntent && !addressPrefixIntent) throw error;
       const message = error?.response?.data?.exception || error?.message || '';
       if (!/UNKNOWN_TABLE|Unknown table|doesn't exist|does not exist|MEMORY_LIMIT_EXCEEDED/i.test(message)) {
-        console.warn('Account portfolio indexed search failed; using fallback search:', message);
+        console.warn('Account portfolio indexed search failed:', message);
       }
-      try {
-        rows = addressPrefixIntent && !validatorIntent
-          ? []
-          : (validatorIntent
-            ? await runValidatorExplorerSearch(normalizedQuery, queryEscaped, limit)
-            : await runFallbackSearch(normalizedQuery, queryEscaped, limit, true, !validatorIntent));
-      } catch (fallbackError) {
-        if (!validatorIntent) throw fallbackError;
-        console.warn('Account portfolio validator fallback failed; retrying account-only search:', fallbackError?.message || fallbackError);
-        rows = await runFallbackSearch(normalizedQuery, queryEscaped, limit, false);
-      }
+      rows = validatorIntent
+        ? await runValidatorExplorerSearch(normalizedQuery, queryEscaped, limit)
+        : [];
     }
 
     return res.status(200).json({

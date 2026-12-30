@@ -140,28 +140,6 @@ const accountSelectionFromValidatorExplorerState = (state) => {
   return null;
 };
 
-const CIRCLES_METRICS = [
-  { metricId: 'api_execution_circles_v2_avatar_personal_token_supply_latest', filterField: 'avatar', gridColumn: '1 / span 3', minHeight: 104, band: 'kpi' },
-  { metricId: 'api_execution_circles_v2_avatar_personal_token_wrapped_latest', filterField: 'avatar', gridColumn: '4 / span 3', minHeight: 104, band: 'kpi' },
-  { metricId: 'api_execution_circles_v2_avatar_total_balance_latest', filterField: 'avatar', gridColumn: '7 / span 3', minHeight: 104, band: 'kpi' },
-  { metricId: 'api_execution_circles_v2_avatar_tokens_held_count', filterField: 'avatar', gridColumn: '10 / span 3', minHeight: 104, band: 'kpi' },
-  { metricId: 'api_execution_circles_v2_avatar_trusts_given_latest', filterField: 'avatar', gridColumn: '1 / span 3', minHeight: 104, band: 'kpi' },
-  { metricId: 'api_execution_circles_v2_avatar_trusts_received_latest', filterField: 'avatar', gridColumn: '4 / span 3', minHeight: 104, band: 'kpi' },
-  { metricId: 'api_execution_circles_v2_avatar_balances_daily', filterField: 'avatar', gridColumn: '1 / span 12', minHeight: 450 },
-  { metricId: 'api_execution_circles_v2_avatar_holdings_by_token', filterField: 'avatar', gridColumn: '1 / span 6', minHeight: 380 },
-  { metricId: 'api_execution_circles_v2_avatar_token_distribution', filterField: 'avatar', gridColumn: '7 / span 6', minHeight: 380 },
-  { metricId: 'api_execution_circles_v2_avatar_trusts_daily', filterField: 'avatar', gridColumn: '1 / span 6', minHeight: 450 },
-  { metricId: 'api_execution_circles_v2_avatar_mint_activity_daily', filterField: 'avatar', gridColumn: '7 / span 6', minHeight: 450 },
-  { metricId: 'api_execution_circles_v2_avatar_trust_network', filterField: 'avatar', gridColumn: '1 / span 6', minHeight: 560 },
-  { metricId: 'api_execution_circles_v2_avatar_trust_relations', filterField: 'avatar', gridColumn: '7 / span 6', minHeight: 560 },
-  { metricId: 'api_execution_circles_v2_avatar_metadata_history', filterField: 'avatar', gridColumn: '1 / span 12', minHeight: 360 },
-];
-
-const GNOSIS_APP_METRICS = [
-  { metricId: 'api_execution_gnosis_app_user_profile_latest', filterField: 'address', gridColumn: '1 / span 12', minHeight: 260 },
-  { metricId: 'api_execution_gnosis_app_user_activity_daily', filterField: 'address', gridColumn: '1 / span 12', minHeight: 520 },
-];
-
 const VALIDATOR_METRICS = [
   { metricId: 'api_consensus_validators_explorer_members_table', filterField: 'withdrawal_address', gridColumn: '1 / span 12', minHeight: 620 },
 ];
@@ -177,9 +155,7 @@ const ACCOUNT_PORTFOLIO_SECTIONS = [
   { id: 'activity', title: 'Activity', always: true },
   { id: 'safes', title: 'Safes', flag: 'hasSafe' },
   { id: 'yields', title: 'Yields', flag: 'hasYields' },
-  { id: 'circles', title: 'Circles', flag: 'hasCircles' },
   { id: 'gpay', title: 'Gnosis Pay', flag: 'hasGpay' },
-  { id: 'gnosis-app', title: 'Gnosis App', flag: 'hasGnosisApp' },
   { id: 'validators', title: 'Validators', flag: 'hasValidators' },
 ];
 
@@ -316,10 +292,9 @@ const subtitleFor = (result) => {
   return shortIdentifier(result.address) || result.subtitle || '';
 };
 
-const toAddressList = (address, linkedEntities = [], profile = null) => {
+const toAddressList = (address, linkedEntities = []) => {
   const values = new Set();
   if (isAddress(address) && address !== ZERO_ADDRESS) values.add(address.toLowerCase());
-  if (isAddress(profile?.controlled_gpay_wallet)) values.add(profile.controlled_gpay_wallet.toLowerCase());
 
   linkedEntities.forEach((entity) => {
     const candidate = entity?.entity_address || entity?.entity_id;
@@ -368,10 +343,9 @@ const buildEffectiveHoldings = (tokenBalances = [], balanceHistory = []) => {
   return realRows.filter((row) => String(row.date || '') === mostRecent);
 };
 
-// Merge regular tokens, lending positions, and the aggregated Circles
-// balance into a single rowset for the unified Balances tab. BalancesTab
+// Merge regular tokens and lending positions into a single rowset for the unified Balances tab. BalancesTab
 // already sorts by balance_usd desc internally.
-const buildUnifiedHoldings = (tokenRows = [], lendingRows = [], circlesBalance = null) => {
+const buildUnifiedHoldings = (tokenRows = [], lendingRows = []) => {
   const out = [...(tokenRows || [])];
 
   (lendingRows || []).forEach((row) => {
@@ -391,22 +365,6 @@ const buildUnifiedHoldings = (tokenRows = [], lendingRows = [], circlesBalance =
       date: row.date || row.snapshot_date || null,
     });
   });
-
-  if (circlesBalance) {
-    const totalBalance = Number(circlesBalance.total_balance);
-    const totalUsd = Number(circlesBalance.total_balance_usd);
-    if ((Number.isFinite(totalBalance) && totalBalance > 0)
-        || (Number.isFinite(totalUsd) && totalUsd > 0)) {
-      out.push({
-        symbol: 'CRC',
-        token_class: 'Circles',
-        token_address: circlesBalance.avatar || '',
-        balance: Number.isFinite(totalBalance) ? totalBalance : null,
-        balance_usd: Number.isFinite(totalUsd) && totalUsd > 0 ? totalUsd : null,
-        date: circlesBalance.date || null,
-      });
-    }
-  }
 
   return out;
 };
@@ -435,40 +393,9 @@ const buildMovementActivitySummary = (movements = []) => {
   };
 };
 
-const buildSyntheticSafeLinks = (address, safesOwned = [], safeOwners = [], profile = null, roleFlags = null) => {
+const buildSyntheticSafeLinks = (address, safesOwned = [], safeOwners = []) => {
   const root = String(address || '').toLowerCase();
   const rows = [];
-
-  const gpayWallet = String(
-    profile?.controlled_gpay_wallet || roleFlags?.controls_gpay_wallet || ''
-  ).toLowerCase();
-  if (isAddress(gpayWallet) && gpayWallet !== root) {
-    rows.push({
-      root_address: root,
-      entity_type: 'gpay_wallet',
-      entity_id: gpayWallet,
-      entity_address: gpayWallet,
-      relation: 'controls_gpay_wallet',
-      display_label: `Gnosis Pay ${shortIdentifier(gpayWallet)}`,
-      value_count: 1,
-      last_seen_at: profile?.last_active_date || null,
-    });
-  }
-
-  // Inverse: when this account IS the GPay wallet, surface the controlling EOA owner.
-  const gpayOwner = String(profile?.gpay_wallet_owner || roleFlags?.gpay_wallet_owner || '').toLowerCase();
-  if (isAddress(gpayOwner) && gpayOwner !== root) {
-    rows.push({
-      root_address: root,
-      entity_type: 'gpay_wallet_owner',
-      entity_id: gpayOwner,
-      entity_address: gpayOwner,
-      relation: 'gpay_wallet_controlled_by',
-      display_label: `Gnosis App owner ${shortIdentifier(gpayOwner)}`,
-      value_count: 1,
-      last_seen_at: profile?.last_active_date || null,
-    });
-  }
 
   (safesOwned || []).forEach((safe) => {
     const safeAddress = String(safe.safe_address || '').toLowerCase();
@@ -538,11 +465,9 @@ const getAgeText = (dateValue) => {
 
 const buildProfileBadges = (profile = {}, selection = {}) => {
   const badges = [];
-  if (profile.is_circles_avatar) badges.push(profile.circles_name || 'Circles');
   if (profile.is_safe) badges.push('Safe');
   if (profile.is_safe_owner) badges.push('Safe owner');
   if (profile.is_gpay_wallet) badges.push('Gnosis Pay');
-  if (profile.is_gnosis_app_user) badges.push('Gnosis App');
   if (profile.is_lp_provider || profile.is_lending_user || profile.has_yield_activity) badges.push('Yields');
   if (
     selection.validatorIndex ||
@@ -555,34 +480,9 @@ const buildProfileBadges = (profile = {}, selection = {}) => {
   return badges;
 };
 
-const hasCirclesIdentity = (profile = {}, roleFlags = {}, selection = {}) =>
-  Boolean(profile?.is_circles_avatar) ||
-  Boolean(roleFlags?.is_circles_avatar) ||
-  selection?.sourceType === 'circles';
-
-const getCirclesLabel = (profile = {}, roleFlags = {}, selection = {}) => {
-  if (profile?.circles_name) return profile.circles_name;
-  if (roleFlags?.circles_name) return roleFlags.circles_name;
-  return hasCirclesIdentity(profile, roleFlags, selection) ? 'Avatar' : '-';
-};
-
-const getCirclesAvatarIdentity = (profile = {}, roleFlags = {}, selection = {}, metadata = null, address = '') => {
-  if (!hasCirclesIdentity(profile, roleFlags, selection) && !metadata?.avatar) return null;
-  const avatarAddress = metadata?.avatar || address || selection?.address || '';
-  const name = metadata?.metadata_name || metadata?.name || profile?.circles_name || roleFlags?.circles_name || 'Circles avatar';
-  return {
-    address: avatarAddress,
-    name,
-    type: metadata?.avatar_type || 'Avatar',
-    imageUrl: metadata?.metadata_preview_image_url || metadata?.metadata_image_url || '',
-  };
-};
-
 const hasGPayIdentity = (profile = {}, roleFlags = {}) =>
   Boolean(profile?.is_gpay_wallet) ||
-  Boolean(profile?.controlled_gpay_wallet) ||
-  Boolean(roleFlags?.is_gpay_wallet) ||
-  Boolean(roleFlags?.controls_gpay_wallet);
+  Boolean(roleFlags?.is_gpay_wallet);
 
 const hasValidatorIdentity = (profile = {}, roleFlags = {}, selection = {}) =>
   Boolean(profile?.is_validator_withdrawal_address) ||
@@ -613,14 +513,12 @@ const addressRoleFor = (target, profile = null, roleFlags = null, selectedAddres
   if (!target) return '';
   const t = String(target).toLowerCase();
   const selected = String(selectedAddress || '').toLowerCase();
-  const controlledGpay = String(profile?.controlled_gpay_wallet || roleFlags?.controls_gpay_wallet || '').toLowerCase();
   if (t === selected) {
     if (profile?.is_safe || roleFlags?.is_safe) return 'Safe contract';
     if (profile?.is_gpay_wallet || roleFlags?.is_gpay_wallet) return 'Gnosis Pay wallet';
     if (profile?.is_validator_withdrawal_address || roleFlags?.is_validator_withdrawal_address) return 'Validator withdrawal';
     return 'Selected address';
   }
-  if (t === controlledGpay) return 'Controlled Gnosis Pay wallet';
   const linked = (linkedEntities || []).find((row) => String(row?.entity_address || row?.entity_id || '').toLowerCase() === t);
   if (linked) {
     const r = String(linked.relation || '').toLowerCase();
@@ -786,7 +684,7 @@ const AccountSearch = ({ value, onSelect }) => {
         className="validator-explorer-search-input"
         value={query}
         aria-label="Search account portfolio"
-        placeholder="Search address, ENS/label, Circles name, Safe, validator index or pubkey"
+        placeholder="Search address, ENS/label, Safe, validator index or pubkey"
         onChange={(event) => {
           userOpenedRef.current = true;
           setQuery(event.target.value);
@@ -880,11 +778,9 @@ const AccountSummaryCard = ({
   tokenBalances = [],
   balanceHistory = [],
   roleFlags = null,
-  circlesAvatar = null,
   safesOwned = [],
   movements = [],
   lendingPositions = [],
-  circlesTotalBalance = null,
   activityTotals = null,
   activityWindowDays = 90,
   groupAddresses = [],
@@ -908,17 +804,14 @@ const AccountSummaryCard = ({
   ).length;
   const tokenBalanceUsd = tokenBalances.reduce((acc, row) => acc + Number(row?.balance_usd || 0), 0);
   const lendingBalanceUsd = (lendingPositions || []).reduce((acc, row) => acc + Number(row?.balance_usd ?? row?.atoken_balance_usd ?? 0), 0);
-  const circlesBalanceUsd = Number(circlesTotalBalance?.total_balance_usd ?? 0);
-  const computedBalance = tokenBalanceUsd + lendingBalanceUsd + (Number.isFinite(circlesBalanceUsd) ? circlesBalanceUsd : 0);
-  // Include lending + circles in the total when we have those streams. Falls back to
+  const computedBalance = tokenBalanceUsd + lendingBalanceUsd;
+  // Include lending in the total when we have that stream. Falls back to
   // profile/history when token-balance stream is empty (e.g. validator-only accounts).
-  const totalBalance = (tokenBalances.length || lendingPositions.length || circlesBalanceUsd > 0)
+  const totalBalance = (tokenBalances.length || lendingPositions.length)
     ? computedBalance
     : (profile?.total_balance_usd ?? latestBalance?.total_balance_usd ?? 0);
   const tokenSlotsHeld = (tokenBalances?.length || 0)
-    + ((lendingPositions || []).length)
-    + (circlesTotalBalance && (Number(circlesTotalBalance.total_balance) > 0
-        || Number(circlesTotalBalance.total_balance_usd) > 0) ? 1 : 0);
+    + ((lendingPositions || []).length);
   // Prefer the live count when any holdings stream returned rows; only fall back
   // to profile/history when nothing has loaded yet.
   const tokensHeld = tokenSlotsHeld > 0
@@ -978,11 +871,6 @@ const AccountSummaryCard = ({
     canonicalFirstSeen || summary.first_activity_date || firstMovementDate
   );
   const lastActive = normalizeDisplayDate(profile?.last_active_date || summary.last_activity_date || lastMovementDate);
-  const circlesIdentity = getCirclesAvatarIdentity(profile, roleFlags, selection, circlesAvatar, address);
-  const circlesInitial = circlesIdentity?.name?.trim()?.slice(0, 1)?.toUpperCase() || 'C';
-  const displayBadges = circlesIdentity && !badges.some((badge) => String(badge).toLowerCase().includes('circle'))
-    ? [...badges, 'Circles']
-    : badges;
 
   return (
     <section className="validator-explorer-hero account-portfolio-hero">
@@ -1013,7 +901,7 @@ const AccountSummaryCard = ({
         </div>
 
         <div className="validator-explorer-pill-row">
-          {displayBadges.map((badge) => (
+          {badges.map((badge) => (
             <span key={badge} className="validator-explorer-status-pill validator-explorer-status-pill--info">
               {badge}
             </span>
@@ -1026,30 +914,6 @@ const AccountSummaryCard = ({
             <span className="validator-explorer-meta-value" title={address}>
               {address ? shortIdentifier(address) : shortIdentifier(selection?.withdrawalCredentials)}
             </span>
-          </div>
-          <div>
-            <span className="validator-explorer-meta-label">Circles avatar</span>
-            {circlesIdentity ? (
-              <span className="account-portfolio-avatar-entity">
-                <span className="account-portfolio-avatar-entity-media" aria-hidden="true">
-                  {circlesIdentity.imageUrl ? (
-                    <img src={circlesIdentity.imageUrl} alt="" loading="lazy" decoding="async" />
-                  ) : (
-                    <span>{circlesInitial}</span>
-                  )}
-                </span>
-                <span className="account-portfolio-avatar-entity-text">
-                  <strong>{circlesIdentity.name}</strong>
-                  <small>{circlesIdentity.type} · {shortIdentifier(circlesIdentity.address)}</small>
-                </span>
-              </span>
-            ) : (
-              <span className="validator-explorer-meta-value">-</span>
-            )}
-          </div>
-          <div>
-            <span className="validator-explorer-meta-label">Controlled GPay wallet</span>
-            <span className="validator-explorer-meta-value">{(profile?.controlled_gpay_wallet || roleFlags?.controls_gpay_wallet) ? shortIdentifier(profile?.controlled_gpay_wallet || roleFlags?.controls_gpay_wallet) : '-'}</span>
           </div>
           <div>
             <span className="validator-explorer-meta-label">Validator withdrawal</span>
@@ -1199,7 +1063,7 @@ const AccountOverview = ({
   activityTotals = null,
   activityWindowDays = 90,
 }) => {
-  // Prefer the unified holdings (tokens + aTokens + Circles aggregate) when
+  // Prefer the unified holdings (tokens + aTokens) when
   // available so the Overview's "Top tokens" preview reflects the full
   // portfolio, not just plain ERC-20 holdings.
   const overviewSource = (holdings && holdings.length) ? holdings : tokenBalances;
@@ -1267,9 +1131,7 @@ const AccountOverview = ({
         <div className="account-portfolio-overview-field-grid">
           <OverviewField label="Display" value={displayName || '-'} title={displayName} />
           <OverviewField label="Address" value={address ? shortIdentifier(address) : '-'} title={address} />
-          <OverviewField label="Circles" value={getCirclesLabel(profile, roleFlags, selection)} />
-          <OverviewField label="Gnosis Pay" value={profile?.is_gpay_wallet ? 'Wallet' : (profile?.controlled_gpay_wallet ? shortIdentifier(profile.controlled_gpay_wallet) : '-')} title={profile?.controlled_gpay_wallet} />
-          <OverviewField label="Gnosis App" value={profile?.is_gnosis_app_user ? 'User' : '-'} />
+          <OverviewField label="Gnosis Pay" value={profile?.is_gpay_wallet ? 'Wallet' : '-'} />
           <OverviewField label="Safe Role" value={profile?.is_safe ? 'Safe' : (profile?.is_safe_owner ? 'Owner' : '-')} />
           <OverviewField label="Yield Activity" value={profile?.has_yield_activity || profile?.is_lp_provider || profile?.is_lending_user ? 'Yes' : '-'} />
           <OverviewField label="Validators" value={formatNumberCompact(profile?.linked_validator_count || profile?.connected_validator_count || 0)} />
@@ -1278,16 +1140,6 @@ const AccountOverview = ({
           {address ? (
             <span className="validator-explorer-status-pill validator-explorer-status-pill--neutral">
               Selected: {shortIdentifier(address)}
-            </span>
-          ) : null}
-          {profile?.controlled_gpay_wallet || roleFlags?.controls_gpay_wallet ? (
-            <span className="validator-explorer-status-pill validator-explorer-status-pill--info">
-              GPay: {shortIdentifier(profile?.controlled_gpay_wallet || roleFlags?.controls_gpay_wallet)}
-            </span>
-          ) : null}
-          {hasCirclesIdentity(profile, roleFlags, selection) ? (
-            <span className="validator-explorer-status-pill validator-explorer-status-pill--info">
-              Circles: {getCirclesLabel(profile, roleFlags, selection)}
             </span>
           ) : null}
           {hasValidatorIdentity(profile, roleFlags, selection) ? (
@@ -1385,7 +1237,7 @@ const AccountOverview = ({
             onRowClick={onRowClick}
           />
         ) : (
-          <EmptyOverviewRows>No linked Safes, owners, GPay wallets, Circles, or validator credentials found yet.</EmptyOverviewRows>
+          <EmptyOverviewRows>No linked Safes, owners, or validator credentials found yet.</EmptyOverviewRows>
         )}
       </div>
     </section>
@@ -2578,14 +2430,8 @@ const GPAY_KEPT_METRICS = [
 ];
 
 const GPayTab = ({ address, profile, roleFlags, isDarkMode, onRowClick }) => {
-  // GPay-specific queries filter by wallet_address. The parent resolves the
-  // correct address via tabAddress (defaults to controlled GPay wallet for
-  // this section, but the user can override). Use it directly so the override
-  // is respected.
-  const walletAddress = address
-    || profile?.controlled_gpay_wallet
-    || roleFlags?.controls_gpay_wallet
-    || '';
+  // GPay-specific queries filter by wallet_address.
+  const walletAddress = address || '';
   const isConfirmedGPay = hasGPayIdentity(profile, roleFlags);
   const visibleMetricCount = useStaggeredCount(GPAY_KEPT_METRICS.length, walletAddress, {
     enabled: Boolean(walletAddress && isConfirmedGPay),
@@ -2797,8 +2643,6 @@ const AccountPortfolio = ({
   useEffect(() => {
     let cancelled = false;
     const ids = Array.from(new Set([
-      ...collectMetricIds(CIRCLES_METRICS),
-      ...collectMetricIds(GNOSIS_APP_METRICS),
       ...collectMetricIds(VALIDATOR_METRICS),
       ...collectMetricIds(YIELDS_PORTFOLIO_METRICS),
       ...collectMetricIds(GPAY_KEPT_METRICS),
@@ -2839,14 +2683,12 @@ const AccountPortfolio = ({
   const [tokenBalances, setTokenBalances] = useState([]);
   const [balanceHistory, setBalanceHistory] = useState([]);
   const [roleFlags, setRoleFlags] = useState(null);
-  const [circlesAvatar, setCirclesAvatar] = useState(null);
   const [safesOwned, setSafesOwned] = useState([]);
   const [safeOwners, setSafeOwners] = useState([]);
 	  const [movements, setMovements] = useState([]);
   const [lpPositions, setLpPositions] = useState([]);
   const [lendingPositions, setLendingPositions] = useState([]);
   const [yieldsActivity, setYieldsActivity] = useState([]);
-  const [circlesTotalBalance, setCirclesTotalBalance] = useState(null);
   const [tokenBalancesDaily, setTokenBalancesDaily] = useState([]);
   const [activityWindowDays, setActivityWindowDays] = useState(90);
   const [counterparties, setCounterparties] = useState([]);
@@ -2911,8 +2753,8 @@ const AccountPortfolio = ({
   }, [selectedAccount?.validatorIndex, selectedAccount?.withdrawalCredentials]);
 
   const syntheticSafeLinks = useMemo(
-    () => buildSyntheticSafeLinks(address, safesOwned, safeOwners, profile, roleFlags),
-    [address, safesOwned, safeOwners, profile, roleFlags]
+    () => buildSyntheticSafeLinks(address, safesOwned, safeOwners),
+    [address, safesOwned, safeOwners]
   );
   const effectiveLinkedEntities = useMemo(
     () => mergeLinkedRows(linkedEntities, syntheticSafeLinks),
@@ -2920,37 +2762,22 @@ const AccountPortfolio = ({
   );
 
   const groupAddresses = useMemo(
-    () => toAddressList(address, effectiveLinkedEntities, profile),
-    [address, effectiveLinkedEntities, profile]
+    () => toAddressList(address, effectiveLinkedEntities),
+    [address, effectiveLinkedEntities]
   );
 
   const selectedFilterValue = address || '';
   const linkedFilterValue = groupAddresses.join(',');
   const activeAddressFilterValue = scope === 'linked' && linkedFilterValue ? linkedFilterValue : selectedFilterValue;
 
-  // Per-tab address resolution. GPay tab prefers the controlled GPay wallet
-  // when available; every other tab uses the selected address.
-  const controlledGpayWallet = profile?.controlled_gpay_wallet || roleFlags?.controls_gpay_wallet || '';
-  const tabAddressDefaults = useMemo(() => ({
-    overview: address,
-    balances: address,
-    activity: address,
-    safes: address,
-    yields: address,
-    circles: address,
-    gpay: controlledGpayWallet || address,
-    'gnosis-app': address,
-    validators: address,
-  }), [address, controlledGpayWallet]);
-  const tabAddress = tabAddressDefaults[activeSection];
   const effectiveTokenBalances = useMemo(
     () => buildEffectiveHoldings(tokenBalances, balanceHistory),
     [tokenBalances, balanceHistory]
   );
 
   const unifiedHoldings = useMemo(
-    () => buildUnifiedHoldings(effectiveTokenBalances, lendingPositions, circlesTotalBalance),
-    [effectiveTokenBalances, lendingPositions, circlesTotalBalance]
+    () => buildUnifiedHoldings(effectiveTokenBalances, lendingPositions),
+    [effectiveTokenBalances, lendingPositions]
   );
 
   // Merge ERC-20 movements with lending Supply/Withdraw/Repay/Borrow events so the
@@ -2993,14 +2820,12 @@ const AccountPortfolio = ({
       setTokenBalances([]);
       setBalanceHistory([]);
       setRoleFlags(null);
-      setCirclesAvatar(null);
       setSafesOwned([]);
       setSafeOwners([]);
       setMovements([]);
       setLpPositions([]);
       setLendingPositions([]);
       setYieldsActivity([]);
-      setCirclesTotalBalance(null);
       setTokenBalancesDaily([]);
       setLendingBalancesDaily([]);
       setCounterparties([]);
@@ -3024,7 +2849,6 @@ const AccountPortfolio = ({
     setLpPositions([]);
     setLendingPositions([]);
     setYieldsActivity([]);
-    setCirclesTotalBalance(null);
     setTokenBalancesDaily([]);
     setLendingBalancesDaily([]);
 
@@ -3036,7 +2860,7 @@ const AccountPortfolio = ({
     const timers = [];
 
     // One coalesced request returns profile + linkedEntities + activitySummary
-    // + roleFlags + circlesAvatar. Falls back to per-section getters if the
+    // + roleFlags. Falls back to per-section getters if the
     // batch endpoint is unavailable (older deployments or local dev).
     const overviewPromise = accountPortfolioService.getOverview(address);
     const profilePromise = overviewPromise.then((bundle) => {
@@ -3049,11 +2873,6 @@ const AccountPortfolio = ({
     fire(
       overviewPromise.then((bundle) => bundle?.roleFlags ?? accountPortfolioService.getRoleFlags(address)),
       setRoleFlags,
-      null
-    );
-    fire(
-      overviewPromise.then((bundle) => bundle?.circlesAvatar ?? accountPortfolioService.getCirclesAvatarMetadata(address)),
-      setCirclesAvatar,
       null
     );
 
@@ -3105,22 +2924,6 @@ const AccountPortfolio = ({
       timers.forEach((timer) => window.clearTimeout(timer));
 	    };
 	  }, [address]);
-
-  // Circles aggregated balance — fires once we know the avatar address. Gated
-  // on circles identity so we don't ping the metric for every wallet.
-  useEffect(() => {
-    let cancelled = false;
-    const avatarAddress = circlesAvatar?.avatar
-      || (hasCirclesIdentity(profile, roleFlags, selectedAccount) ? address : null);
-    if (!avatarAddress) {
-      setCirclesTotalBalance(null);
-      return undefined;
-    }
-    accountPortfolioService.getCirclesTotalBalance(avatarAddress)
-      .then((v) => { if (!cancelled) setCirclesTotalBalance(v || null); })
-      .catch(() => { if (!cancelled) setCirclesTotalBalance(null); });
-    return () => { cancelled = true; };
-  }, [circlesAvatar?.avatar, profile, roleFlags, selectedAccount, address]);
 
   // Section-gated data streams. These used to fire eagerly on every
   // Account Portfolio mount; the slowest of them (tokens_balances_daily)
@@ -3202,14 +3005,12 @@ const AccountPortfolio = ({
     setTokenBalances([]);
     setBalanceHistory([]);
     setRoleFlags(null);
-    setCirclesAvatar(null);
     setSafesOwned([]);
     setSafeOwners([]);
     setMovements([]);
     setLpPositions([]);
     setLendingPositions([]);
     setYieldsActivity([]);
-    setCirclesTotalBalance(null);
     setTokenBalancesDaily([]);
     setLendingBalancesDaily([]);
     setActivityWindowDays(90);
@@ -3262,11 +3063,10 @@ const AccountPortfolio = ({
     if (item.scope === 'selected') return selectedFilterValue;
 
     if (item.filterField === 'wallet_address') {
-      const gpayWallet = profile?.controlled_gpay_wallet || selectedFilterValue;
       if (scope === 'linked') {
-        return Array.from(new Set([gpayWallet, ...groupAddresses].filter(Boolean))).join(',');
+        return Array.from(new Set([selectedFilterValue, ...groupAddresses].filter(Boolean))).join(',');
       }
-      return gpayWallet;
+      return selectedFilterValue;
     }
 
     if (item.filterField === 'withdrawal_credentials') {
@@ -3280,16 +3080,14 @@ const AccountPortfolio = ({
     }
 
     return activeAddressFilterValue;
-  }, [activeAddressFilterValue, activeSection, groupAddresses, profile?.controlled_gpay_wallet, scope, selectedAccount?.validatorIndex, selectedAccount?.withdrawalCredentials, selectedFilterValue]);
+  }, [activeAddressFilterValue, activeSection, groupAddresses, scope, selectedAccount?.validatorIndex, selectedAccount?.withdrawalCredentials, selectedFilterValue]);
 
 	  const sectionFlags = useMemo(() => {
 	    const p = profile || {};
 	    const r = roleFlags || {};
 	    return {
 	      hasValidators: hasValidatorIdentity(p, r, selectedAccount) || hasValidatorLinkedEntity(effectiveLinkedEntities),
-	      hasCircles: hasCirclesIdentity(p, r, selectedAccount) || Boolean(circlesAvatar?.avatar),
 	      hasGpay: hasGPayIdentity(p, r),
-	      hasGnosisApp: Boolean(p.is_gnosis_app_user) || Boolean(r.is_ga_user),
 	      hasYields: Boolean(p.is_lp_provider || p.is_lending_user || p.has_yield_activity) ||
 	        Boolean(r.is_lp_provider || r.is_lending_user) ||
 	        (lpPositions?.length > 0) ||
@@ -3303,7 +3101,6 @@ const AccountPortfolio = ({
 	  }, [
 	    profile,
 	    roleFlags,
-	    circlesAvatar,
 	    safesOwned,
 	    safeOwners,
 	    lpPositions,
@@ -3369,6 +3166,7 @@ const AccountPortfolio = ({
       && profile
       && roleFlags !== null
       && !Object.values(sectionFlags).some(Boolean)
+      && !(Number(profile.tokens_held) > 0 || Number(profile.token_transfer_count) > 0)
     ) {
       return 'empty-results';
     }
@@ -3394,7 +3192,7 @@ const AccountPortfolio = ({
             <p className="validator-explorer-empty-eyebrow">Account Portfolio</p>
             <h2 className="validator-explorer-empty-title">{emptyCopy.title || 'Explore an account'}</h2>
             <p className="validator-explorer-empty-description">
-              {emptyCopy.description || 'Search any wallet, Safe, Circles name, validator, or withdrawal credential.'}
+              {emptyCopy.description || 'Search any wallet, Safe, validator, or withdrawal credential.'}
             </p>
           </div>
         </div>
@@ -3471,11 +3269,9 @@ const AccountPortfolio = ({
                 tokenBalances={effectiveTokenBalances}
                 balanceHistory={balanceHistory}
                 roleFlags={roleFlags}
-                circlesAvatar={circlesAvatar}
                 safesOwned={safesOwned}
                 movements={unifiedMovements}
                 lendingPositions={lendingPositions}
-                circlesTotalBalance={circlesTotalBalance}
                 activityTotals={activityTotals}
                 activityWindowDays={activityWindowDays}
                 groupAddresses={groupAddresses}
@@ -3549,7 +3345,7 @@ const AccountPortfolio = ({
 	                ) : activeSection === 'yields' && sectionFlags.hasYields ? (
 	                  metricConfigsReady ? (
 	                    <YieldsTab
-	                      address={tabAddress}
+	                      address={address}
 	                      isDarkMode={isDarkMode}
 	                      onRowClick={setDrawer}
 	                      lp={lpPositions}
@@ -3559,45 +3355,14 @@ const AccountPortfolio = ({
 	                  ) : (
 	                    <div className="loading-indicator">Loading…</div>
 	                  )
-	                ) : activeSection === 'circles' && sectionFlags.hasCircles ? (
-	                  metricConfigsReady ? (
-	                    <PortfolioMetricSection
-	                      sectionKey="circles"
-	                      title="Circles"
-	                      items={CIRCLES_METRICS}
-	                      getItemFilterValue={getItemFilterValue}
-	                      isDarkMode={isDarkMode}
-	                      onRowClick={setDrawer}
-	                      resetKey={metricSectionResetKey}
-	                      stagger
-	                      lazyCharts
-	                    />
-	                  ) : (
-	                    <div className="loading-indicator">Loading…</div>
-	                  )
 	                ) : activeSection === 'gpay' && sectionFlags.hasGpay ? (
 	                  metricConfigsReady ? (
 	                    <GPayTab
-	                      address={tabAddress}
+	                      address={address}
 	                      profile={profile}
 	                      roleFlags={roleFlags}
 	                      isDarkMode={isDarkMode}
 	                      onRowClick={setDrawer}
-	                    />
-	                  ) : (
-	                    <div className="loading-indicator">Loading…</div>
-	                  )
-	                ) : activeSection === 'gnosis-app' && sectionFlags.hasGnosisApp ? (
-	                  metricConfigsReady ? (
-	                    <PortfolioMetricSection
-	                      sectionKey="gnosis-app"
-	                      title="Gnosis App"
-	                      items={GNOSIS_APP_METRICS}
-	                      getItemFilterValue={getItemFilterValue}
-	                      isDarkMode={isDarkMode}
-	                      onRowClick={setDrawer}
-	                      resetKey={metricSectionResetKey}
-	                      lazyCharts
 	                    />
 	                  ) : (
 	                    <div className="loading-indicator">Loading…</div>
