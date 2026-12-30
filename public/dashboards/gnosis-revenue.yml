@@ -103,26 +103,9 @@ tabs:
         gridColumn: 7 / span 6
         minHeight: 450px
 
-  - name: Gnosis App
-    description: App balances by cohort, weekly and monthly
-    order: 5
-    enabled: false  # models not yet in prod
-    icon: 📱
-    iconClass: mobile
-    timeRanges: true
-    metrics:
-      - id: api_revenue_gnosis_app_cohorts_weekly
-        gridRow: 1
-        gridColumn: 1 / span 6
-        minHeight: 450px
-      - id: api_revenue_gnosis_app_cohorts_monthly
-        gridRow: 1
-        gridColumn: 7 / span 6
-        minHeight: 450px
-
   - name: Methodology
     description: Field definitions and data sources
-    order: 6
+    order: 5
     icon: 📘
     iconClass: file-text
     metrics:

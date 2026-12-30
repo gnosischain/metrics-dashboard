@@ -146,7 +146,6 @@ describe('TableWidget regressions', () => {
   let originalResizeObserver;
   let TableWidget;
   let gpayMetric;
-  let metadataHistoryMetric;
 
   beforeEach(async () => {
     cleanup();
@@ -170,7 +169,6 @@ describe('TableWidget regressions', () => {
 
     TableWidget = (await import('./TableWidget')).default;
     gpayMetric = (await import('../queries/api_execution_gpay_user_activity')).default;
-    metadataHistoryMetric = (await import('../queries/api_execution_circles_v2_avatar_metadata_history')).default;
   });
 
   afterEach(() => {
@@ -213,24 +211,16 @@ describe('TableWidget regressions', () => {
     });
   });
 
-  it('renders non-paginated metadata history rows with stable layout', async () => {
+  it('renders non-paginated rows with stable layout', async () => {
     render(
       <TableWidget
-        data={[{
-          avatar: '0xavatar',
-          metadata_digest: 'digest-1',
-          ipfs_cid_v0: 'QmYwAPJzv5CZsnAzt8auVTL1L8fExample',
-          metadata_name: 'Alice',
-          metadata_description: 'Profile update',
-          metadata_image_url: '',
-          metadata_preview_image_url: '',
-          valid_from: '2026-03-01T00:00:00.000Z',
-          valid_to: null,
-          is_current: 1,
-          transaction_hash: 'abc123',
-          log_index: 1
-        }]}
-        config={metadataHistoryMetric.tableConfig}
+        data={[{ name: 'Alice', description: 'Profile update' }]}
+        config={{
+          pagination: false,
+          responsiveLayout: false,
+          rowHeight: 56,
+          columns: [{ field: 'name', title: 'Name' }, { field: 'description', title: 'Description' }],
+        }}
         isDarkMode={true}
       />
     );

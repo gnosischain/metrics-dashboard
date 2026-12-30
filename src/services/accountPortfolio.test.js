@@ -8,14 +8,14 @@ import {
 describe('accountPortfolio service helpers', () => {
   it('normalizes search result selections for address-backed account views', () => {
     expect(normalizeAccountSelection({
-      resultType: 'circles',
+      resultType: 'safe',
       address: '0xA0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
       displayLabel: 'alice',
     })).toEqual(expect.objectContaining({
       address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-      sourceType: 'circles',
+      sourceType: 'safe',
       displayLabel: 'alice',
-      preferredTab: 'circles',
+      preferredTab: 'overview',
     }));
   });
 
@@ -70,7 +70,6 @@ describe('accountPortfolio service helpers', () => {
     const originalPortfolio = accountPortfolioService.searchPortfolioIndex;
     const originalValidators = accountPortfolioService.searchValidators;
     const originalAddress = accountPortfolioService.searchAddressIndex;
-    const originalCircles = accountPortfolioService.searchCirclesIndex;
 
     accountPortfolioService.searchPortfolioIndex = vi.fn().mockResolvedValue([
       {
@@ -82,7 +81,6 @@ describe('accountPortfolio service helpers', () => {
     ]);
     accountPortfolioService.searchValidators = vi.fn().mockResolvedValue([]);
     accountPortfolioService.searchAddressIndex = vi.fn().mockResolvedValue([]);
-    accountPortfolioService.searchCirclesIndex = vi.fn().mockResolvedValue([]);
 
     try {
       const results = await accountPortfolioService.search('0x2902');
@@ -95,12 +93,10 @@ describe('accountPortfolio service helpers', () => {
       expect(accountPortfolioService.searchPortfolioIndex).toHaveBeenCalledWith('0x2902', expect.any(Number));
       expect(accountPortfolioService.searchValidators).not.toHaveBeenCalled();
       expect(accountPortfolioService.searchAddressIndex).not.toHaveBeenCalled();
-      expect(accountPortfolioService.searchCirclesIndex).not.toHaveBeenCalled();
     } finally {
       accountPortfolioService.searchPortfolioIndex = originalPortfolio;
       accountPortfolioService.searchValidators = originalValidators;
       accountPortfolioService.searchAddressIndex = originalAddress;
-      accountPortfolioService.searchCirclesIndex = originalCircles;
     }
   });
 

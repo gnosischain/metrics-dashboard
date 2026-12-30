@@ -40,62 +40,6 @@
   min-height: 76px;
 }
 
-.account-portfolio-avatar-entity {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.account-portfolio-avatar-entity-media {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  overflow: hidden;
-  flex: 0 0 auto;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.account-portfolio-avatar-entity-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.account-portfolio-avatar-entity-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.account-portfolio-avatar-entity-text strong,
-.account-portfolio-avatar-entity-text small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.account-portfolio-avatar-entity-text strong {
-  color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.account-portfolio-avatar-entity-text small {
-  color: var(--color-text-tertiary);
-  font-size: var(--font-size-xs);
-}
-
 @media (max-width: 520px) {
   .account-portfolio .account-portfolio-search {
     width: 100%;
@@ -366,7 +310,7 @@
 
 /* KPI band: tight row of 12-col widgets with hero-density chrome.
    Used above the workbench grid for at-a-glance summary tiles in tabs that
-   define `band: 'kpi'` items (Circles, GPay, etc.). */
+   define `band: 'kpi'` items (GPay, etc.). */
 .account-portfolio-kpi-band {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -843,16 +787,6 @@
   gap: 12px;
   font-size: var(--font-size-sm);
 }
-
-/* Circles overflow caps (item 6) */
-.account-portfolio-section [data-metric-id="api_execution_circles_v2_avatar_trust_relations"] .tabulator,
-.account-portfolio-section [data-metric-id="api_execution_circles_v2_avatar_trust_network"] .tabulator,
-.account-portfolio-section [data-metric-id="api_execution_circles_v2_avatar_holdings_by_token"] .tabulator,
-.account-portfolio-section [data-metric-id="api_execution_circles_v2_avatar_token_distribution"] .tabulator {
-  max-height: 420px !important;
-}
-
-/* Cap heights on Circles-tab Tabulators specifically (item 6). */
 
 /* Validators tab - styled like validator-explorer hero */
 .ap-validator-hero {

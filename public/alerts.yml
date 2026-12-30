@@ -27,6 +27,6 @@ alerts:
   #   message: "Some Gnosis Pay values may lag by up to 2 hours while we backfill."
   #   until: "2026-05-01T00:00:00Z"
 
-  # - scope: gnosis-app.user-portfolio
+  # - scope: gnosis-pay.user-portfolio
   #   level: info
   #   message: "Portfolio view is in beta — please report any oddities."

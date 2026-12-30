@@ -233,13 +233,6 @@ const IconComponent = ({ name, fallback = '•', size = 'md', color = 'currentCo
               <line x1="17" y1="14" x2="17" y2="14" />
             </svg>
           ),
-        // Circles brand — official Favicon from aboutcircles.com, wrapped in a rounded
-        // square container to match the Gnosis App icon treatment.
-        'circles': (
-          <svg xmlns="http://www.w3.org/2000/svg" width={pixelSize} height={pixelSize} viewBox="0 0 24 24" role="img" aria-label="Circles">
-            <image href="/imgs/brand/circles.png" x="2" y="2" width="20" height="20"></image>
-          </svg>
-        ),
         'bot': (
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -509,8 +502,8 @@ const IconComponent = ({ name, fallback = '•', size = 'md', color = 'currentCo
           </svg>
         ),
 
-        // Gnosis Pay brand — official Framer-hosted glyph wrapped in the same dark
-        // rounded container that Gnosis App and Circles use for brand consistency.
+        // Gnosis Pay brand — official Framer-hosted glyph wrapped in a dark
+        // rounded container.
         'credit-card': (
           <svg xmlns="http://www.w3.org/2000/svg" width={pixelSize} height={pixelSize} viewBox="0 0 24 24" role="img" aria-label="Gnosis Pay">
             <image href="/imgs/brand/gnosis-pay.png" x="2" y="2" width="20" height="20"></image>
@@ -531,15 +524,6 @@ const IconComponent = ({ name, fallback = '•', size = 'md', color = 'currentCo
             <line x1="12" y1="22" x2="12" y2="7"></line>
             <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
             <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
-          </svg>
-        ),
-
-        // Gnosis App brand — the official glyph (shipped under
-        // /imgs/brand/gnosis-app.png) wrapped in the Gnosis-blue rounded
-        // square container that the app icon uses everywhere.
-        'gnosis-app': (
-          <svg xmlns="http://www.w3.org/2000/svg" width={pixelSize} height={pixelSize} viewBox="0 0 24 24" role="img" aria-label="Gnosis App">
-            <image href="/imgs/brand/gnosis-app.png" x="2" y="2" width="20" height="20"></image>
           </svg>
         ),
 

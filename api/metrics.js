@@ -60,7 +60,6 @@ const INLINE_FILTER_MARKER = '/*__FILTER_CONDITIONS__*/';
 const FILTERED_QUERY_CACHE_VERSION = 'v3';
 const VALIDATOR_MEMBERS_METRIC_ID = 'api_consensus_validators_explorer_members_table';
 const ACCOUNT_COUNTERPARTY_GRAPH_METRIC_ID = 'api_execution_account_counterparty_graph';
-const CIRCLES_TRUST_NETWORK_METRIC_ID = 'api_execution_circles_v2_avatar_trust_network';
 
 const VALIDATOR_MEMBERS_SORT_FIELDS = new Set([
   'validator_index',
@@ -94,8 +93,6 @@ const isScopedFilteredMetric = (metricId) => {
     id.startsWith('api_execution_account_') ||
     id.startsWith('api_execution_gpay_user_') ||
     id.startsWith('api_execution_yields_user_') ||
-    id.startsWith('api_execution_circles_v2_avatar_') ||
-    id.startsWith('api_execution_gnosis_app_user_') ||
     id.startsWith('api_consensus_validator_compare_') ||
     id.startsWith('api_consensus_validator_group_') ||
     id.startsWith('api_consensus_validator_history_') ||
@@ -525,115 +522,6 @@ async function fetchMetricData(metricId, queries, availableMetrics, useMock = fa
     }
     return `${sortField} ${sortDir}, validator_index ASC`;
   };
-  const buildCirclesTrustNetworkRows = async (rawAvatarValue) => {
-    const avatarValues = String(rawAvatarValue || '')
-      .split(',')
-      .map((value) => value.trim().toLowerCase())
-      .filter(Boolean)
-      .slice(0, 5);
-
-    if (avatarValues.length === 0) return [];
-
-    const avatarList = avatarValues.map(toSqlLiteral).join(', ');
-    const relations = await cronManager.executeClickHouseQuery(`
-      SELECT avatar, counterparty, direction
-      FROM dbt.api_execution_circles_v2_avatar_trust_relations
-      WHERE avatar IN (${avatarList})
-      LIMIT 500
-    `);
-
-    if (!relations || relations.length === 0) return [];
-
-    const nodeAddresses = new Set();
-    relations.forEach((row) => {
-      const avatar = String(row?.avatar || '').trim().toLowerCase();
-      const counterparty = String(row?.counterparty || '').trim().toLowerCase();
-      if (avatar) nodeAddresses.add(avatar);
-      if (counterparty) nodeAddresses.add(counterparty);
-    });
-
-    const nodeList = Array.from(nodeAddresses).slice(0, 600);
-    const metadataRows = nodeList.length > 0
-      ? await cronManager.executeClickHouseQuery(`
-          SELECT avatar, name, metadata_name, metadata_preview_image_url, metadata_image_url
-          FROM dbt.api_execution_circles_v2_avatar_metadata
-          WHERE avatar IN (${nodeList.map(toSqlLiteral).join(', ')})
-        `)
-      : [];
-
-    const metadataByAvatar = new Map(
-      (metadataRows || []).map((row) => [String(row.avatar || '').toLowerCase(), row])
-    );
-    const imageEmittedFor = new Set();
-    const relationRank = { mutual: 1, outgoing: 2, incoming: 3 };
-    const sortedRelations = [...relations].sort((a, b) => {
-      const rankDelta = (relationRank[String(a.direction || '')] || 9) - (relationRank[String(b.direction || '')] || 9);
-      if (rankDelta !== 0) return rankDelta;
-      return String(a.counterparty || '').localeCompare(String(b.counterparty || ''));
-    });
-
-    const nodeName = (address) => {
-      const key = String(address || '').toLowerCase();
-      const metadata = metadataByAvatar.get(key) || {};
-      return metadata.metadata_name || metadata.name || address;
-    };
-    const nodeImage = (address) => {
-      const key = String(address || '').toLowerCase();
-      if (!key || imageEmittedFor.has(key)) return null;
-      const metadata = metadataByAvatar.get(key) || {};
-      const image = metadata.metadata_preview_image_url || metadata.metadata_image_url || null;
-      if (image) {
-        imageEmittedFor.add(key);
-        return image;
-      }
-      return null;
-    };
-    const makeEdge = ({ avatar, sourceId, targetId, sourceLayer, targetLayer, direction }) => ({
-      avatar,
-      source_id: sourceId,
-      source_name: nodeName(sourceId),
-      source_layer: sourceLayer,
-      source_image: nodeImage(sourceId),
-      target_id: targetId,
-      target_name: nodeName(targetId),
-      target_layer: targetLayer,
-      target_image: nodeImage(targetId),
-      direction,
-      value: 1,
-    });
-
-    const rows = [];
-    sortedRelations.forEach((row) => {
-      const avatar = String(row?.avatar || '').trim().toLowerCase();
-      const counterparty = String(row?.counterparty || '').trim().toLowerCase();
-      const direction = String(row?.direction || '').trim().toLowerCase();
-      if (!avatar || !counterparty) return;
-
-      if (direction === 'outgoing' || direction === 'mutual') {
-        rows.push(makeEdge({
-          avatar,
-          sourceId: avatar,
-          targetId: counterparty,
-          sourceLayer: 'Focal avatar',
-          targetLayer: direction === 'mutual' ? 'Mutual' : 'Trust given',
-          direction: direction === 'mutual' ? 'Mutual' : 'Trust given',
-        }));
-      }
-
-      if (direction === 'incoming' || direction === 'mutual') {
-        rows.push(makeEdge({
-          avatar,
-          sourceId: counterparty,
-          targetId: avatar,
-          sourceLayer: direction === 'mutual' ? 'Mutual' : 'Trust received',
-          targetLayer: 'Focal avatar',
-          direction: direction === 'mutual' ? 'Mutual' : 'Trust received',
-        }));
-      }
-    });
-
-    return rows;
-  };
   const validatorPagination = metricId === VALIDATOR_MEMBERS_METRIC_ID
     ? {
         page: clampInteger(pageParam, 1, 1, 1000000),
@@ -722,17 +610,6 @@ async function fetchMetricData(metricId, queries, availableMetrics, useMock = fa
       return mockResult;
     }
 
-    if (
-      metricId === CIRCLES_TRUST_NETWORK_METRIC_ID &&
-      effectiveFilterProvided &&
-      filterField === 'avatar'
-    ) {
-      const graphRows = await buildCirclesTrustNetworkRows(filterValue);
-      if (graphRows.length > 0) {
-        cacheManager.setCache(cacheKey, graphRows);
-      }
-      return graphRows;
-    }
     
     // Default behavior (backwards-compatible): last 365 days unless overridden by query params
     const toDateObj = new Date();

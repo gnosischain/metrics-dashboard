@@ -176,4 +176,3 @@
 /* Brand overrides — apply via [data-brand="<id>"] on dashboard root */
 [data-brand="pay"]     { --brand-accent: #10b981; --brand-soft: rgba(16, 185, 129, 0.12); }
 [data-brand="app"]     { --brand-accent: #7b3fe4; --brand-soft: rgba(123, 63, 228, 0.12); }
-[data-brand="circles"] { --brand-accent: #3b82f6; --brand-soft: rgba(59, 130, 246, 0.12); }

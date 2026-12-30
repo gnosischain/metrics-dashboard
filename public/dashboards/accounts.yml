@@ -1,6 +1,6 @@
 tabs:
   - name: Account Portfolio
-    description: Balances, movements, payments, yields, Circles and validators by address
+    description: Balances, movements, payments, yields and validators by address
     order: 1
     icon: 👤
     iconClass: user
@@ -18,12 +18,12 @@ tabs:
     # label) must still be accepted — the resolver table knows about many more
     # addresses than the dropdown exposes, and the custom view handles the
     # "no domains found" case gracefully.
-    searchPlaceholder: "Search address, Circles name, validator index, pubkey, or withdrawal credential"
+    searchPlaceholder: "Search address, validator index, pubkey, or withdrawal credential"
     globalControlsPlacement: top
     globalFilterVertical: true
     emptyState:
       title: Explore an account
-      description: Search any wallet, Safe, Circles name, validator, or withdrawal credential to see balances, movements, counterparties, Safes, payments, yields, Circles, and validators.
+      description: Search any wallet, Safe, validator, or withdrawal credential to see balances, movements, counterparties, Safes, payments, yields, and validators.
       emptyResultsTitle: Nothing found
       emptyResultsDescription: This address has no activity in any of the supported domains yet.
       iconClass: user

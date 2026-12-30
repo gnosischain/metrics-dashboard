@@ -1,6 +1,6 @@
 // Backs the Account Portfolio tab's first round-trip: given an address,
 // returns one row with boolean flags + counts for each domain (safe, safe
-// owner, circles avatar, gpay wallet, validator withdrawal_address). The
+// owner, gpay wallet, validator withdrawal_address). The
 // custom view uses the row to decide which sub-tabs to render.
 //
 // All the logic lives in dbt (`fct_execution_address_resolver`); this
